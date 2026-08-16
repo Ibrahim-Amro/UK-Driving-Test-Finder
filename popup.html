@@ -1,0 +1,325 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>DVSA Slot Checker</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      width: 340px;
+      background: #fff;
+      color: #000;
+      font-family: 'Courier New', Courier, monospace;
+      font-size: 12px;
+      line-height: 1.5;
+    }
+
+    /* ---- header ---- */
+    .header {
+      background: #000;
+      color: #fff;
+      padding: 8px 10px;
+      border-bottom: 2px solid #000;
+    }
+    .header h1 {
+      font-size: 12px;
+      font-weight: bold;
+      letter-spacing: 0.5px;
+    }
+    .header p {
+      font-size: 10px;
+      color: #aaa;
+      margin-top: 2px;
+    }
+
+    /* ---- section wrapper ---- */
+    .section {
+      border-bottom: 1px solid #000;
+      padding: 8px 10px;
+    }
+    .section-title {
+      font-size: 10px;
+      font-weight: bold;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      margin-bottom: 5px;
+      color: #555;
+    }
+
+    /* ---- status block ---- */
+    #statusText {
+      font-size: 12px;
+      color: #000;
+      word-break: break-word;
+    }
+    #lastUpdate {
+      font-size: 10px;
+      color: #888;
+      margin-top: 3px;
+    }
+
+    /* running state - invert the status block */
+    body.running #statusBlock {
+      background: #000;
+      color: #fff;
+      padding: 4px 6px;
+      margin: -4px -6px;
+    }
+    body.running #statusText {
+      color: #fff;
+    }
+    body.running #lastUpdate {
+      color: #aaa;
+    }
+
+    /* ---- imperva reset bar ---- */
+    #impervaSection {
+      display: none;
+    }
+    body.running #impervaSection {
+      display: block;
+    }
+    .bar-wrap {
+      height: 8px;
+      border: 1px solid #000;
+      margin-top: 4px;
+      background: #fff;
+    }
+    .bar-fill {
+      height: 100%;
+      background: #000;
+      width: 0%;
+      transition: width 1s linear;
+    }
+    .bar-labels {
+      display: flex;
+      justify-content: space-between;
+      font-size: 10px;
+      color: #555;
+      margin-top: 2px;
+    }
+
+    /* ---- found dates block ---- */
+    #foundSection {
+      display: none;
+      border: 1px solid #000;
+      padding: 6px 8px;
+      margin: 0 10px 8px;
+      background: #f5f5f5;
+    }
+    #foundSection.show {
+      display: block;
+    }
+    #foundSection .label {
+      font-weight: bold;
+      font-size: 11px;
+      margin-bottom: 4px;
+    }
+    #datesList {
+      font-size: 11px;
+    }
+    #datesList span {
+      display: inline-block;
+      border: 1px solid #000;
+      padding: 1px 5px;
+      margin: 2px 2px 2px 0;
+      font-weight: bold;
+    }
+
+    /* ---- captcha warning ---- */
+    #captchaSection {
+      display: none;
+      border-left: 3px solid #000;
+      padding: 5px 8px;
+      font-size: 11px;
+      background: #f5f5f5;
+    }
+    #captchaSection.show {
+      display: block;
+    }
+
+    /* ---- controls ---- */
+    .controls {
+      padding: 8px 10px;
+      display: flex;
+      gap: 6px;
+      border-bottom: 1px solid #000;
+    }
+    button {
+      flex: 1;
+      padding: 6px 0;
+      font-family: 'Courier New', Courier, monospace;
+      font-size: 11px;
+      font-weight: bold;
+      cursor: pointer;
+      border: 2px solid #000;
+      background: #fff;
+      color: #000;
+      letter-spacing: 0.5px;
+      text-transform: uppercase;
+    }
+    button:hover:not(:disabled) {
+      background: #000;
+      color: #fff;
+    }
+    button:disabled {
+      border-color: #ccc;
+      color: #ccc;
+      cursor: not-allowed;
+      background: #fff;
+    }
+    #btnStop {
+      border-color: #000;
+    }
+
+    /* ---- settings ---- */
+    .setting-row {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      padding: 5px 0;
+      border-bottom: 1px dotted #ccc;
+    }
+    .setting-row:last-child {
+      border-bottom: none;
+    }
+    .setting-label {
+      font-size: 11px;
+      flex: 1;
+      padding-right: 8px;
+    }
+    .setting-label small {
+      display: block;
+      color: #888;
+      font-size: 10px;
+    }
+    input[type="number"] {
+      width: 52px;
+      font-family: 'Courier New', Courier, monospace;
+      font-size: 11px;
+      border: 1px solid #000;
+      padding: 2px 4px;
+      text-align: center;
+      background: #fff;
+      color: #000;
+    }
+    input[type="checkbox"] {
+      width: 13px;
+      height: 13px;
+      margin-top: 2px;
+      cursor: pointer;
+      accent-color: #000;
+    }
+
+    /* ---- warning bar (not on dvsa site) ---- */
+    #siteWarning {
+      display: none;
+      padding: 5px 10px;
+      font-size: 10px;
+      background: #f5f5f5;
+      border-bottom: 1px solid #000;
+      color: #000;
+    }
+    #siteWarning.show {
+      display: block;
+    }
+
+    /* ---- footer ---- */
+    .footer {
+      padding: 5px 10px;
+      font-size: 10px;
+      color: #aaa;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="header">
+    <h1>DVSA TEST SLOT CHECKER</h1>
+    <p>Watches for earlier slots / resets Imperva every 9 min</p>
+  </div>
+
+  <div id="siteWarning">
+    [!] Open the DVSA booking site and log in before starting.
+  </div>
+
+  <!-- status -->
+  <div class="section" id="statusSection">
+    <div class="section-title">Status</div>
+    <div id="statusBlock">
+      <div id="statusText">Loading...</div>
+      <div id="lastUpdate"></div>
+    </div>
+  </div>
+
+  <!-- captcha warning -->
+  <div class="section" id="captchaSection">
+    [!] Imperva security check on screen.<br>
+    Tick the "I am human" checkbox on the DVSA tab.<br>
+    Bot will resume automatically once done.
+  </div>
+
+  <!-- imperva reset progress -->
+  <div class="section" id="impervaSection">
+    <div class="section-title">Imperva session reset</div>
+    <div class="bar-wrap"><div class="bar-fill" id="barFill"></div></div>
+    <div class="bar-labels">
+      <span id="impervaNote">Clears tracking cookies every 9 min</span>
+      <span id="impervaCountdown">9:00</span>
+    </div>
+  </div>
+
+  <!-- found dates -->
+  <div id="foundSection">
+    <div class="label">Earlier date(s) found:</div>
+    <div id="datesList"></div>
+    <div style="margin-top:4px;font-size:10px;">Switch to the DVSA tab and book it.</div>
+  </div>
+
+  <!-- buttons -->
+  <div class="controls">
+    <button id="btnStart">[ Start ]</button>
+    <button id="btnStop" disabled>[ Stop ]</button>
+  </div>
+
+  <!-- settings -->
+  <div class="section">
+    <div class="section-title">Settings</div>
+
+    <div class="setting-row">
+      <div class="setting-label">
+        Interval (seconds)
+        <small>Time to wait between each full cycle</small>
+      </div>
+      <input type="number" id="intervalInput" min="20" max="300" value="45" />
+    </div>
+
+    <div class="setting-row">
+      <div class="setting-label">
+        Auto-book
+        <small>Click a time + Continue to hold the slot</small>
+      </div>
+      <input type="checkbox" id="autoBook" checked />
+    </div>
+
+    <div class="setting-row">
+      <div class="setting-label">
+        Earlier dates only
+        <small>Ignore dates after your current booking</small>
+      </div>
+      <input type="checkbox" id="earlierOnly" checked />
+    </div>
+  </div>
+
+  <div class="footer">
+    Runs inside your browser tab. No external calls made.
+  </div>
+
+  <script src="popup.js"></script>
+</body>
+</html>

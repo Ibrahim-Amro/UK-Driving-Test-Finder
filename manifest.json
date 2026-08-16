@@ -1,0 +1,30 @@
+{
+  "manifest_version": 3,
+  "name": "DVSA Test Slot Checker",
+  "version": "3.0",
+  "description": "Watches the DVSA booking site for earlier driving test slots. Resets Imperva cookies every 9 minutes to avoid getting challenged.",
+  "permissions": [
+    "storage",
+    "notifications",
+    "alarms",
+    "tabs",
+    "cookies"
+  ],
+  "host_permissions": [
+    "https://driverpracticaltest.dvsa.gov.uk/*"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "content_scripts": [
+    {
+      "matches": ["https://driverpracticaltest.dvsa.gov.uk/*"],
+      "js": ["content.js"],
+      "run_at": "document_idle"
+    }
+  ],
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "DVSA Slot Checker"
+  }
+}
