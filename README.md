@@ -1,204 +1,139 @@
-# DVSA Test Slot Checker (Chrome Extension)
+![Driving Test Slot Checker banner](assets/readme/banner.png)
 
-A Chrome extension I wrote to watch the DVSA practical driving test booking
-site for earlier available slots and grab one automatically when it appeared.
+# Driving Test Slot Checker
 
-It worked. I got an earlier test date with it. Then I passed my test, lost
-access to the booking site, and couldn't keep up with the anti-bot updates
-DVSA kept rolling out. Posting the code here in case it's useful to anyone
-who wants to pick it up and take it further.
+![Language: JavaScript](https://img.shields.io/badge/Language-JavaScript-28323F?style=flat-square) ![Platform: Chrome](https://img.shields.io/badge/Platform-Chrome-28323F?style=flat-square) ![Version: 3.0](https://img.shields.io/badge/Version-3.0-28323F?style=flat-square) ![Status: Archived](https://img.shields.io/badge/Status-Archived-28323F?style=flat-square)
 
----
+An archived Chrome extension that automated the search for an earlier practical driving test date. It is published as a study of browser workflow automation and is no longer maintained.
 
-## Background
+[Current DVSA booking rules](https://www.gov.uk/guidance/changes-to-driving-test-booking-rules-in-2026)
 
-If you've tried booking a UK practical driving test in the last couple of
-years you'll know the wait times are brutal — 22 weeks on average as of 2026,
-up from about 5 weeks pre-pandemic. The backlog hit roughly 670,000 tests.
+> [!WARNING]
+> **Do not use this extension on the live booking service.** The Driver and Vehicle Standards Agency (DVSA) states that [bots and automated searching break its terms and conditions](https://content.govdelivery.com/accounts/UKDVSA/bulletins/4185b34). To change a test date, follow the [official GOV.UK guidance](https://www.gov.uk/guidance/changes-to-driving-test-booking-rules-in-2026).
 
-Part of the reason is bots. Commercial "fast pass" services were using
-automated tools to bulk-buy slots and resell them for £200–£500 above the
-official £62 fee. DVSA estimated they were losing around 10,000 legitimate
-slots per month to this.
+## Overview
 
-My situation was simpler: I had a test booked in April 2026 but wanted an
-earlier slot, and checking the calendar manually every hour wasn't realistic.
-So I built this.
+The extension was written for personal use, to find an earlier date for one existing booking. It performed the same steps as a person: open the booking, request the earliest dates, read the calendar and repeat. It was never intended for reselling or reserving tests for others.
 
----
+Development ended in April 2026. The booking rules have since changed. Learners may change a booking only twice, must manage it themselves, and may move it only to one of their three nearest test centres. The [official guidance](https://www.gov.uk/guidance/changes-to-driving-test-booking-rules-in-2026) describes the current rules.
 
-## What it does
+The code remains available because it demonstrates a useful technique: controlling a process that spans several web pages, where each page load removes the script's memory.
 
-The extension runs inside a Chrome tab where you're already logged in to the
-DVSA booking site. It doesn't make any external requests or connect to anything
-outside the browser — it just clicks through the pages the way you would:
+## Features
 
-1. Clicks "Change" on the date/time of your existing booking
-2. Selects "Show earliest available date" and hits Continue
-3. Reads the calendar HTML to see if any bookable dates have appeared
-4. If nothing is there, waits (configurable, default 45s) then clicks
-   "Return to existing booking" and starts the cycle again
-5. If an earlier date appears, it clicks it, selects the first available
-   time slot, and clicks Continue to hold the spot
-6. Sends you a Chrome notification and stops
+- **Page recognition** that identifies the current step from the content of the page.
+- **Calendar reading** that finds available dates and compares them with the existing booking.
+- **Two modes:** notify only, or select the first available time and leave the final confirmation to the user.
+- **Desktop notifications** for available dates, errors, security checks and inactivity.
+- **Session awareness** that stops the process when the user is signed out.
+- **Local operation,** with no external server or data collection.
 
-Because the DVSA site is protected by Imperva (a WAF / bot detection system),
-it will throw an hCaptcha challenge at you roughly every 11 minutes of
-automated navigation. To work around this, the extension clears only the
-Imperva tracking cookies (`reese84`, `incap_ses_*`, `nlbi_*`, etc.) every
-9 minutes while keeping your login session alive (`JSESSIONID`). Imperva's
-own JavaScript then re-fingerprints the real browser on the next page load
-and issues fresh cookies with no CAPTCHA required, resetting the clock.
+## Screenshots
 
-This worked reliably for the period I was testing it.
+The extension window in its idle state:
 
----
+<img src="assets/readme/popup.png" alt="Extension window with status, start and stop buttons, and settings" width="340">
 
-## Why it stopped working / current state
+## How it works
 
-DVSA have been progressively hardening the site against automation. The main
-events, as best I can piece together:
-
-**December 2024 / January 2025** — DVSA deployed Imperva WAF and started
-aggressively closing third-party booking accounts. They introduced new T&Cs
-on 6 January 2025 targeting bot use, closed over 270 business accounts, and
-issued hundreds of suspensions. This is when the hCaptcha challenges started
-appearing and the Imperva cookie rotation became a problem.
-
-**September 2025** — Bot traffic had grown so much that DVSA's system was
-handling 50 million web requests a day through bot protection, up from around
-10 million a year earlier, with spikes above 94 million. A National Audit
-Office report noted that DVSA's anti-bot measures were being neutralised by
-bot developers within a day of being deployed.
-
-**31 March 2026** — Number of allowed booking changes reduced from 6 to 2.
-This limits how many times a checker can reschedule on your behalf even if
-it does find something.
-
-**8 April / 12 May 2026** — The structural change that makes tools like this
-much harder to use: only the learner named on the provisional licence can now
-book, change, view or cancel a practical test. The separate ADI portal was
-closed for car tests. Third-party access was cut off entirely.
-
-**9 June 2026** — Further restriction: if you want to change test centre, you
-can now only move to one of the three centres nearest to your home address.
-
-I passed my test in April 2026, before the May 12 lockdown, so I never
-got to see how the extension handled the post-April site changes. The
-Imperva side of things will likely need work. The booking flow itself
-(the button IDs, page structure, class names) may also have changed.
-
----
-
-## Files
-
-```
-manifest.json    Extension config. Needs `cookies` permission for the
-                 Imperva reset. No icons — loads as a plain text extension.
-
-background.js    Service worker. Runs the Imperva cookie reset alarm every
-                 9 minutes and sends Chrome notifications when a slot is
-                 found or there's an error.
-
-content.js       Runs on every DVSA page load. Detects which step of the
-                 booking flow we're on and does the next action. Also
-                 detects the Imperva captcha page and waits for you to
-                 solve it before resuming.
-
-popup.html       Extension popup. Black and white, monospace, nothing fancy.
-
-popup.js         Popup logic. Polls storage every 2s, shows an Imperva
-                 reset countdown bar, handles Start/Stop.
+```mermaid
+stateDiagram-v2
+    [*] --> ViewBooking: User selects Start
+    ViewBooking --> SearchPreference: Open the date change page
+    SearchPreference --> Calendar: Request the earliest dates
+    Calendar --> Waiting: No earlier date
+    Waiting --> ViewBooking: Interval ends
+    Calendar --> Notify: Earlier date, notify-only mode
+    Calendar --> SelectTime: Earlier date, selection mode
+    SelectTime --> Calendar: Date no longer available
+    SelectTime --> Notify: Time selected
+    Notify --> [*]: User completes the booking
 ```
 
----
+Each page load starts a new copy of the script with no memory of the previous page. The extension therefore stores its progress in the browser and determines the current step again on every page.
 
-## Installation
+## Code walkthrough
 
-1. Download or clone this repo
-2. Open Chrome and go to `chrome://extensions/`
-3. Turn on Developer mode (toggle top right)
-4. Click Load unpacked and select this folder
+```mermaid
+flowchart LR
+    P[popup.js<br/>settings and status] <--> S[(chrome.storage)]
+    C[content.js<br/>reads each page] <--> S
+    B[background.js<br/>timers and notifications] <--> S
+    P -->|start and stop| B
+    C -->|date found, error| B
+```
 
----
+| File | Responsibility |
+| --- | --- |
+| `manifest.json` | Declares permissions and limits the extension to one website |
+| `content.js` | Identifies the page, reads the calendar and performs the next step |
+| `background.js` | Runs timers, shows notifications and manages the browser session |
+| `popup.html`, `popup.js` | Provide the controls, settings and status display |
 
-## How to use it
+**The page itself reveals the current step.** Each step has an element that appears nowhere else, so a simple check is sufficient:
 
-1. Log in to `https://driverpracticaltest.dvsa.gov.uk/` manually in Chrome
-2. Navigate to your View Booking page (where you can see your current slot)
-3. Click the extension icon
-4. Adjust the interval if you want (default 45s is fine, don't go below 20s)
-5. Click Start
+```javascript
+if (document.querySelector('#date-time-change'))           return 'view_booking';
+if (document.querySelector('#test-choice-earliest'))       return 'search_pref';
+if (document.querySelector('table.BookingCalendar-dates')) return 'calendar';
+return 'unknown';
+```
 
-The extension will close the popup and begin cycling. Chrome notifications
-will fire if a slot is found, if there's a captcha to solve, or if something
-goes wrong.
+**Dates are filtered, then sorted.** Unavailable dates and the existing booking are removed. The remaining dates are arranged from earliest to latest, and an optional setting discards any date after the current booking.
 
-If you get the Imperva captcha page, just tick the checkbox — the extension
-detects when you've solved it and picks back up automatically.
+**Content that loads later is handled by polling.** Selecting a date loads the available times without a new page. The script checks for them every 300 milliseconds and stops after 12 seconds, which prevents it from waiting indefinitely.
 
----
+**A watchdog detects inactivity.** A five-minute alarm compares the time of the last update with the current time and notifies the user if progress has stopped.
 
-## Known issues / things that need work
+**Session handling.** The background script also cleared the website's bot-protection cookies at intervals to reduce security checks. This is recorded for transparency. It is one of the reasons the extension should not be used, and it is not recommended as a technique.
 
-- **Imperva is the main problem.** The cookie-clearing approach worked when
-  I was using it but Imperva updates their detection constantly. If they've
-  changed the cookie names or added new fingerprinting methods since April
-  2026 the reset may not be effective anymore. You'd need to check the
-  Network tab on the DVSA site and compare the current Imperva cookie names
-  against the list in `background.js`.
+## Getting started
 
-- **Time slot selector is untested on a real available date.** I built the
-  auto-book logic (click date, pick time, Continue) based on the HTML structure
-  I could see, but I only ever tested on my already-booked April 30 slot. The
-  time slot class names might differ when the slot is actually bookable. The
-  selectors in `waitForTimeSlots()` in content.js cast a wide net but may need
-  adjusting. If you can inspect the HTML when a real slot is available, the
-  selector list will need updating.
+The extension can be loaded to examine its interface and structure. It should not be started on the live service.
 
-- **The May 2026 booking rule change** means the site now validates that the
-  person logging in matches the licence holder. This was already the case in
-  practice but may have introduced additional session checks that affect the
-  navigation flow.
+### Requirements
 
-- **Two-change limit.** As of March 2026 you only get two date changes total.
-  The extension doesn't track this. If you run it and it doesn't find anything
-  for a while, you might burn both changes on the search flow before a slot
-  ever appears. Worth checking the site to see if it starts counting searches
-  as changes or only counts when you actually confirm a new booking.
+- Google Chrome or another Chromium browser
 
----
+### Load the extension for study
 
-## What I'd look at if I were continuing this
+1. Clone or download the repository.
+2. Open `chrome://extensions` and enable **Developer mode**.
+3. Select **Load unpacked** and choose the project folder.
+4. Open the extension to view its settings.
 
-The most promising direction would be intercepting the XHR requests the page
-makes when loading availability data, rather than navigating through the full
-booking flow each cycle. If DVSA is fetching calendar data client-side (via
-fetch/XHR), a content script can intercept those responses by overriding
-`window.fetch` or `XMLHttpRequest` before the page scripts load, without
-making any new requests itself. When I last checked the Network tab the
-availability data was server-rendered, but this may have changed and is worth
-looking at again.
+Suggested reading order: `manifest.json`, `content.js`, `background.js`, then `popup.js`.
 
-The Imperva challenge is harder. The `reese84` token is generated by an
-obfuscated JS challenge that runs in the real browser — you can't replicate it
-outside a real browser context. The cookie reset approach exploits the fact
-that Imperva's own re-fingerprinting JS treats a real browser (even one with
-fresh cookies) as legitimate. Whether that still holds depends on whether
-Imperva is now doing additional validation beyond the cookie.
+## Testing
 
----
+The repository does not include automated tests. During development, the extension was checked manually against a single personal booking. The time selection step was not verified with a genuinely available date.
 
-## Legal note
+## Limitations
 
-The DVSA terms of service prohibit automated access to their booking system.
-This was written for personal use to find an earlier slot for my own test,
-not to bulk-buy or resell slots. Whether using something like this falls
-under the T&Cs is a question worth thinking about. The commercial bot
-services this was a reaction to were a different thing entirely.
+- **Automated searching breaks the terms of the service** and may lead to action against the user's booking.
+- **The code is unmaintained.** The page structure has not been checked since April 2026.
+- **It depends on exact page elements,** so any change to the website can stop it from working.
+- **It does not track the limit of two booking changes.**
+
+## Credits and licence
+
+Created by Ibrahim Amro. Not affiliated with or endorsed by the DVSA. Released under the MIT licence.
+
+## More projects
+
+| Project | Summary | Technology |
+| --- | --- | --- |
+| [ArduLab 3D](https://ia582.brighton.domains/ardulab/) (live site) | Virtual Arduino laboratory that runs in the browser | JavaScript, three.js |
+| [Observatory](https://github.com/Ibrahim-Amro/Observatory-Browser-Privacy-Lab) | Interactive lesson on what websites can observe | JavaScript, PHP |
+| [Pre-Shipment](https://github.com/Ibrahim-Amro/pre-shipment-prototype) | Workspace for user acceptance testing | JavaScript, Node.js |
+| [Auto Reject Cookies](https://github.com/Ibrahim-Amro/Additional-Cookies-Auto-Reject) | Browser extension that declines optional cookies | JavaScript |
+| [Contactless ATM Simulator](https://github.com/Ibrahim-Amro/Contactless_ATM_Simulator_Group_project) | Desktop ATM with NFC card sign-in | Java, JavaFX, MySQL |
+| [NFC Card Reader](https://github.com/Ibrahim-Amro/APK_NFC_Reader) | Android companion app for the ATM | Java, Android |
+| [AI Gmail](https://github.com/Ibrahim-Amro/AI-Integrated-in-Gmail-Pfizer-Hackathon-2026) | Inbox triage and follow-up dashboard | Python, Streamlit |
+| [Driving Test Slot Checker](https://github.com/Ibrahim-Amro/UK-Driving-Test-Finder) | Archived study in browser automation | JavaScript |
+| [Employee Time Tracker](https://github.com/Ibrahim-Amro/Hours-counting-Sample) | Clock-in application with printed receipts | Python, Tkinter |
+| [Store Inventory](https://github.com/Ibrahim-Amro/Store-Inventory) | Stock management application | Java, JavaFX, MySQL |
 
 ---
 
-## Licence
-
-Do whatever you want with it. MIT.
+**Ibrahim Amro** · BSc (Hons) Computer Science with Artificial Intelligence, University of Brighton · [GitHub](https://github.com/Ibrahim-Amro) · [LinkedIn](https://www.linkedin.com/in/ibrahimamro/)
